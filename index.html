@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>청음 연습</title>
+  <script src="https://cdn.jsdelivr.net/npm/vexflow@4/build/cjs/vexflow.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #f0f4f8;
+      padding: 24px;
+      gap: 20px;
+    }
+
+    h1 {
+      font-size: 1.6rem;
+      color: #2d3748;
+      letter-spacing: -0.02em;
+    }
+
+    /* 악보 영역 */
+    #score-wrap {
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      padding: 16px 20px;
+      width: 750px;
+      max-width: 100%;
+    }
+
+    #score-placeholder {
+      width: 710px;
+      max-width: 100%;
+      height: 280px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #a0aec0;
+      font-size: 1rem;
+      border: 2px dashed #e2e8f0;
+      border-radius: 8px;
+    }
+
+    #score { display: none; }
+
+    /* 상태 표시 */
+    #status-box {
+      width: 750px;
+      max-width: 100%;
+      min-height: 72px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+      padding: 14px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    #status-label {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #2d3748;
+      text-align: center;
+    }
+
+    #status-countdown {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #4299e1;
+      min-height: 2.4rem;
+      text-align: center;
+      line-height: 1;
+    }
+
+    /* 버튼 */
+    .controls {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    button {
+      padding: 12px 28px;
+      font-size: 1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s, opacity 0.15s;
+    }
+
+    button:active:not(:disabled) { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-play {
+      background: #4299e1;
+      color: white;
+    }
+    .btn-play:hover:not(:disabled) { background: #2b6cb0; }
+
+    .btn-answer {
+      background: #ed8936;
+      color: white;
+    }
+    .btn-answer:hover:not(:disabled) { background: #c05621; }
+
+    .btn-new {
+      background: #48bb78;
+      color: white;
+    }
+    .btn-new:hover:not(:disabled) { background: #276749; }
+
+    /* 레벨 */
+    #level-display {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #4a5568;
+    }
+    #level-num {
+      color: #4299e1;
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+    .level-buttons {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: 750px;
+      max-width: 100%;
+    }
+    .btn-level {
+      padding: 8px 0;
+      width: 58px;
+      font-size: 0.9rem;
+      background: #e2e8f0;
+      color: #4a5568;
+    }
+    .btn-level:hover { background: #cbd5e0; }
+    .btn-level.active {
+      background: #4299e1;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+  <h1>청음 연습</h1>
+
+  <div id="level-display">레벨 <span id="level-num">1</span></div>
+
+  <div class="level-buttons">
+    <button class="btn-level active" onclick="setLevel(1)">1</button>
+    <button class="btn-level" onclick="setLevel(2)">2</button>
+    <button class="btn-level" onclick="setLevel(3)">3</button>
+    <button class="btn-level" onclick="setLevel(4)">4</button>
+    <button class="btn-level" onclick="setLevel(5)">5</button>
+    <button class="btn-level" onclick="setLevel(6)">6</button>
+    <button class="btn-level" onclick="setLevel(7)">7</button>
+    <button class="btn-level" onclick="setLevel(8)">8</button>
+    <button class="btn-level" onclick="setLevel(9)">9</button>
+    <button class="btn-level" onclick="setLevel(10)">10</button>
+  </div>
+
+  <div id="score-wrap">
+    <div id="score-placeholder">악보는 문제 완료 후 공개됩니다</div>
+    <div id="score"></div>
+  </div>
+
+  <div id="status-box">
+    <div id="status-label">새 문제를 시작하세요</div>
+    <div id="status-countdown"></div>
+  </div>
+
+  <div class="controls">
+    <button id="btn-12"    class="btn-play"   onclick="playSection(0, 8)">마디 1-2 재생</button>
+    <button id="btn-34"    class="btn-play"   onclick="playSection(8, 16)">마디 3-4 재생</button>
+    <button id="btn-all"   class="btn-play"   onclick="playSection(0, 16)">전체 재생</button>
+    <button id="btn-ref"   class="btn-play"   onclick="playRef()">기준음 (도)</button>
+    <button id="btn-score" class="btn-answer" onclick="showAnswer()">악보 보기</button>
+    <button id="btn-new"   class="btn-new"    onclick="newMelody()">새 멜로디</button>
+  </div>
+
+  <script>
+    const { Renderer, Stave, StaveNote, Voice, Formatter, Accidental } = Vex.Flow;
+
+    let currentLevel = 1;
+
+    function setLevel(n) {
+      currentLevel = n;
+      document.getElementById('level-num').textContent = n;
+      document.querySelectorAll('.btn-level').forEach((btn, i) => {
+        btn.classList.toggle('active', i + 1 === n);
+      });
+      newMelody();
+    }
+
+    const L1 = ['c/4','d/4','e/4','f/4','g/4'];
+    const L2 = [...L1,'a/4','f#/4'];
+    const L3 = [...L2,'bb/4','b/4','c#/4'];
+    const L4 = [...L3,'eb/4','ab/4','g#/4'];
+    const L5 = [...L4,'d#/4','a#/4'];
+    const L7 = [...L5,'c/5','d/5','e/5'];
+    const L8 = [...L7,'f/5','g/5','f#/5'];
+    const L10 = ['c/4','c#/4','d/4','d#/4','eb/4','e/4','f/4','f#/4','g/4','g#/4','ab/4','a/4','a#/4','bb/4','b/4','c/5','d/5','e/5','f/5','g/5','f#/5'];
+
+    const LEVEL_CONFIG = [
+      { notes: L1,  durations: ['q']                  }, // 1
+      { notes: L2,  durations: ['q']                  }, // 2
+      { notes: L3,  durations: ['q']                  }, // 3
+      { notes: L4,  durations: ['q']                  }, // 4
+      { notes: L5,  durations: ['q','8']               }, // 5
+      { notes: L5,  durations: ['q','h','8']           }, // 6
+      { notes: L7,  durations: ['q','h','8','qd']      }, // 7
+      { notes: L8,  durations: ['q','h','8','qd']      }, // 8
+      { notes: L8,  durations: ['q','h','8','qd','16'] }, // 9
+      { notes: L10, durations: ['q','h','8','qd','16'] }, // 10
+    ];
+
+    const BEAT_VALUE = { 'w': 4, 'h': 2, 'q': 1, 'qd': 1.5, '8': 0.5, '16': 0.25 };
+
+    function fillMeasure(notePool, durationPool) {
+      const notes = [];
+      let remaining = 4;
+      while (remaining > 0) {
+        const fitting = durationPool.filter(d => BEAT_VALUE[d] <= remaining);
+        const dur = fitting[Math.floor(Math.random() * fitting.length)];
+        const key = notePool[Math.floor(Math.random() * notePool.length)];
+        notes.push({ key, duration: dur });
+        remaining -= BEAT_VALUE[dur];
+      }
+      return notes;
+    }
+
+    function randomMelody() {
+      const { notes, durations } = LEVEL_CONFIG[currentLevel - 1];
+      return [0, 1, 2, 3].map(() => fillMeasure(notes, durations));
+    }
+
+    const TONE_NOTE = {
+      'c/4':  'C4',  'c#/4': 'C#4',
+      'd/4':  'D4',  'd#/4': 'D#4',  'eb/4': 'Eb4',
+      'e/4':  'E4',
+      'f/4':  'F4',  'f#/4': 'F#4',
+      'g/4':  'G4',  'g#/4': 'G#4',
+      'ab/4': 'Ab4', 'a/4':  'A4',   'a#/4': 'A#4',
+      'bb/4': 'Bb4', 'b/4':  'B4',
+      'c/5':  'C5',  'd/5':  'D5',
+      'e/5':  'E5',  'f/5':  'F5',   'f#/5': 'F#5',
+      'g/5':  'G5',
+    };
+
+    const BPM = 75;
+
+    let melody = [];
+    let playing = false;
+    let samplerReady = false;
+
+    // ── 유틸 ─────────────────────────────────────────
+
+    function wait(ms) {
+      return new Promise(r => setTimeout(r, ms));
+    }
+
+    function setLabel(text) {
+      document.getElementById('status-label').textContent = text;
+    }
+
+    function setAllButtons(enabled) {
+      ['btn-12', 'btn-34', 'btn-all', 'btn-ref', 'btn-score', 'btn-new'].forEach(id => {
+        document.getElementById(id).disabled = !enabled;
+      });
+    }
+
+    // ── Tone.js 피아노 샘플러 ──────────────────────────
+
+    console.log('Sampler 초기화 시작');
+    const sampler = new Tone.Sampler({
+      urls: {
+        C4: 'C4.mp3',
+        D4: 'D4.mp3',
+        E4: 'E4.mp3',
+        F4: 'F4.mp3',
+        G4: 'G4.mp3',
+        A4: 'A4.mp3',
+        B4: 'B4.mp3',
+        C5: 'C5.mp3',
+      },
+      baseUrl: 'https://gleitz.github.io/midi-js-soundfonts/MusyngKite/acoustic_grand_piano-mp3/',
+      onload: () => {
+        console.log('Sampler 로드 완료');
+        samplerReady = true;
+        setAllButtons(true);
+        setLabel('재생 버튼을 눌러 시작하세요');
+      },
+      onerror: (err) => {
+        console.error('Sampler load error:', err);
+        useFallback = true;
+        samplerReady = true;
+        setAllButtons(true);
+        setLabel('피아노 샘플 로드 실패, 기본 음색으로 재생합니다');
+      },
+    }).toDestination();
+
+    // ── Web Audio 폴백 ───────────────────────────────
+
+    let useFallback = false;
+    let fallbackCtx = null;
+
+    const FALLBACK_FREQS = {
+      'C4': 261.63, 'C#4': 277.18, 'D4': 293.66, 'Eb4': 311.13,
+      'E4': 329.63, 'F4': 349.23, 'F#4': 369.99, 'G4': 392.00,
+      'G#4': 415.30, 'Ab4': 415.30, 'A4': 440.00, 'A#4': 466.16, 'Bb4': 466.16, 'B4': 493.88,
+      'C5': 523.25, 'D5': 587.33, 'D#4': 311.13, 'E5': 659.25, 'F5': 698.46, 'F#5': 739.99, 'G5': 783.99,
+    };
+
+    async function getFallbackCtx() {
+      if (!fallbackCtx || fallbackCtx.state === 'closed') {
+        fallbackCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (fallbackCtx.state === 'suspended') await fallbackCtx.resume();
+      return fallbackCtx;
+    }
+
+    function scheduleFallbackNote(ctx, freq, startTime, duration) {
+      const master = ctx.createGain();
+      master.connect(ctx.destination);
+      const t = startTime;
+      master.gain.setValueAtTime(0, t);
+      master.gain.linearRampToValueAtTime(0.25, t + 0.01);
+      master.gain.linearRampToValueAtTime(0.075, t + 0.31);
+      master.gain.setValueAtTime(0.075, t + duration);
+      master.gain.linearRampToValueAtTime(0, t + duration + 0.8);
+      [[1, 1.0], [2, 0.5], [3, 0.25], [4, 0.1]].forEach(([mult, amp]) => {
+        const osc = ctx.createOscillator();
+        const g   = ctx.createGain();
+        osc.connect(g); g.connect(master);
+        osc.type = 'sine';
+        osc.frequency.value = freq * mult;
+        g.gain.value = amp;
+        osc.start(t);
+        osc.stop(t + duration + 0.85);
+      });
+    }
+
+    // ── 재생 ─────────────────────────────────────────
+
+    async function playNotes(start, end) {
+      const beat    = 60 / BPM;
+      const section = melody.slice(start / 4, end / 4).flat();
+
+      if (useFallback) {
+        const ctx = await getFallbackCtx();
+        const now = ctx.currentTime;
+        let t = now;
+        section.forEach(note => {
+          const dur = beat * BEAT_VALUE[note.duration];
+          scheduleFallbackNote(ctx, FALLBACK_FREQS[TONE_NOTE[note.key]], t, dur);
+          t += dur;
+        });
+        await wait((t - now) * 1000 + 1500);
+        return;
+      }
+
+      await Tone.start();
+      const now = Tone.now();
+      let t = now;
+      section.forEach(note => {
+        const dur = beat * BEAT_VALUE[note.duration];
+        sampler.triggerAttackRelease(TONE_NOTE[note.key], dur * 0.9, t);
+        t += dur;
+      });
+      await wait((t - now) * 1000 + 1500);
+    }
+
+    async function playSection(start, end) {
+      console.log('재생 버튼 클릭됨');
+      console.log('samplerReady 상태:', samplerReady);
+      if (playing) return;
+      playing = true;
+      setAllButtons(false);
+      setLabel('재생 중...');
+      try {
+        await playNotes(start, end);
+      } catch (err) {
+        console.error(err);
+        setLabel('재생 오류: ' + err.message);
+      }
+      playing = false;
+      setAllButtons(true);
+      setLabel('재생 버튼을 눌러 시작하세요');
+    }
+
+    // ── 악보 / 멜로디 ─────────────────────────────────
+
+    function showAnswer() {
+      document.getElementById('score-placeholder').style.display = 'none';
+      document.getElementById('score').style.display = 'block';
+    }
+
+    function renderScore() {
+      const div = document.getElementById('score');
+      div.innerHTML = '';
+
+      const renderer = new Renderer(div, Renderer.Backends.SVG);
+      renderer.resize(710, 280);
+      const ctx = renderer.getContext();
+
+      const layouts = [
+        { x: 10,  y: 40,  w: 335, clef: true, time: true },
+        { x: 350, y: 40,  w: 345 },
+        { x: 10,  y: 160, w: 335, clef: true },
+        { x: 350, y: 160, w: 345 },
+      ];
+
+      layouts.forEach((layout, i) => {
+        const stave = new Stave(layout.x, layout.y, layout.w);
+        if (layout.clef) stave.addClef('treble');
+        if (layout.time) stave.addTimeSignature('4/4');
+        stave.setContext(ctx).draw();
+
+        const staveNotes = melody[i].map(n => {
+          const sn = new StaveNote({ keys: [n.key], duration: n.duration });
+          const noteName = n.key.split('/')[0];
+          if (noteName.endsWith('#')) sn.addModifier(new Accidental('#'), 0);
+          else if (noteName.length > 1 && noteName.endsWith('b')) sn.addModifier(new Accidental('b'), 0);
+          return sn;
+        });
+
+        const voice = new Voice({ num_beats: 4, beat_value: 4 });
+        voice.setStrict(false);
+        voice.addTickables(staveNotes);
+
+        const noteWidth = layout.w - (layout.time ? 92 : layout.clef ? 52 : 28);
+        new Formatter().joinVoices([voice]).format([voice], noteWidth);
+        voice.draw(ctx, stave);
+      });
+    }
+
+    async function newMelody() {
+      if (playing) return;
+      playing = true;
+      setAllButtons(false);
+      try {
+        melody = randomMelody();
+        renderScore();
+      } catch (err) {
+        console.error('renderScore 오류:', err);
+      } finally {
+        document.getElementById('score-placeholder').style.display = 'flex';
+        document.getElementById('score').style.display = 'none';
+        playing = false;
+        if (samplerReady) setAllButtons(true);
+        setLabel('재생 버튼을 눌러 시작하세요');
+      }
+    }
+
+    async function playRef() {
+      if (playing) return;
+      playing = true;
+      setAllButtons(false);
+      setLabel('기준음 "도" 재생 중...');
+      try {
+        if (useFallback) {
+          const ctx = await getFallbackCtx();
+          scheduleFallbackNote(ctx, FALLBACK_FREQS['C4'], ctx.currentTime, 3);
+        } else {
+          await Tone.start();
+          sampler.triggerAttackRelease('C4', 3, Tone.now());
+        }
+        await wait(4000);
+      } catch (err) {
+        console.error(err);
+      }
+      playing = false;
+      setAllButtons(true);
+      setLabel('재생 버튼을 눌러 시작하세요');
+    }
+
+    // ── 초기화 ───────────────────────────────────────
+
+    newMelody();
+    setLabel('피아노 로딩 중...');
+    setAllButtons(false);
+  </script>
+</body>
+</html>
